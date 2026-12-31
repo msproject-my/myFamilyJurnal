@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jurnal Keluarga</title>
+
+  <!-- Konfigurasi PWA untuk Android & iPhone (Skrin Penuh) -->
+  <meta name="theme-color" content="#FAF7F5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Jurnal Keluarga" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23D9C8F2'/><text x='50%' y='58%' dominant-baseline='middle' text-anchor='middle' font-size='52'>✨</text></svg>" />
+  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Jurnal Keluarga&quot;,&quot;short_name&quot;:&quot;Jurnal&quot;,&quot;start_url&quot;:&quot;.&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;%23FAF7F5&quot;,&quot;theme_color&quot;:&quot;%23D9C8F2&quot;}" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React & Babel -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      background-color: #FAF7F5;
+      color: #4A4453;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    img {
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body oncontextmenu="return false;" oncopy="return false;" oncut="return false;" onselectstart="return false;">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useRef, useEffect } = React;
+
+    // Komponen pembantu untuk paparan ikon Lucide
+    const Icon = ({ name, className = "w-5 h-5" }) => {
+      const ref = useRef(null);
+      useEffect(() => {
+        if (ref.current) {
+          ref.current.innerHTML = '';
+          const i = document.createElement('i');
+          i.setAttribute('data-lucide', name);
+          i.setAttribute('class', className);
+          ref.current.appendChild(i);
+          lucide.createIcons({ nodes: [i] });
+        }
+      }, [name, className]);
+      return <span ref={ref} className="inline-flex items-center justify-center" />;
+    };
+
+    const INITIAL_CHILDREN = [
+      {
+        id: 'c1', name: 'Aina', age: '9 tahun', avatar: '👧',
+        color: 'bg-[#DCE7DC] text-[#2B4232]',
+        allergy: 'Kacang tanah (Teruk)', height: '132.5', weight: '27.4',
+        lastMeasured: '10 Dis 2026', clothesSize: 'Umur 9–10', shoeSize: 'UK 2',
+        glasses: 'Tiada', bloodType: 'O+'
+      },
+      {
+        id: 'c2', name: 'Adam', age: '5 tahun', avatar: '👦',
+        color: 'bg-[#E1EAF5] text-[#2C4359]',
+        allergy: 'Tiada alahan', height: '110.2', weight: '18.5',
+        lastMeasured: '15 Dis 2026', clothesSize: 'Umur 5–6', shoeSize: 'UK 10',
+        glasses: 'Tiada', bloodType: 'A+'
+      }
+    ];
+
+    const INITIAL_NOTES = [
+      {
+        id: 'b1', childId: 'c1', date: '9 Dis 2026', category: 'Akademik', mood: 'Gembira',
+        title: 'Menang pertandingan ejaan kelas!',
+        note: 'Aina berlatih setiap malam minggu ini. Sangat bangga dengan usaha dan keyakinan dia.',
+        author: 'Ibu', hasCert: true, certTitle: 'Sijil Kecemerlangan Ejaan',
+        reactions: 2, liked: true
+      },
+      {
+        id: 'b2', childId: 'c2', date: '8 Dis 2026', category: 'Pencapaian', mood: 'Teruja',
+        title: 'Pertama kali tulis nama sendiri',
+        note: 'Adam berjaya tulis nama penuh sendiri tanpa meniru contoh.',
+        author: 'Ayah', hasCert: false, reactions: 1, liked: false
+      },
+      {
+        id: 'b3', childId: 'c1', date: '5 Dis 2026', category: 'Dokumen Sekolah', mood: 'Penting',
+        title: 'Surat Makluman Hari Sukan 2027',
+        note: 'Rumah sukan Biru. Baju sukan perlu dipakai bermula 12 Januari. Yuran baju RM35.',
+        author: 'Ibu', hasCert: false, reactions: 0, liked: false
+      }
+    ];
+
+    const INITIAL_ROUTINES = [
+      { id: 'r1', time: '06:30 PG', task: 'Bangun tidur & bersiap ke sekolah', children: ['c1', 'c2'] },
+      { id: 'r2', time: '07:00 PG', task: 'Sarapan pagi bersama', children: ['c1', 'c2'] },
+      { id: 'r3', time: '02:30 PTG', task: 'Kelas tambahan / Mengaji', children: ['c1'] },
+      { id: 'r4', time: '05:00 PTG', task: 'Riadah petang di taman', children: ['c1', 'c2'] },
+      { id: 'r5', time: '08:30 MLM', task: 'Kemaskan beg sekolah & tidur', children: ['c1', 'c2'] }
+    ];
+
+    const INITIAL_TODOS = [
+      { id: 't1', title: 'Bayar yuran baju sukan Aina (RM35)', dueDate: '12 Jan 2027', childId: 'c1', done: false },
+      { id: 't2', title: 'Temujanji doktor gigi Adam', dueDate: '18 Jan 2027', childId: 'c2', done: false },
+      { id: 't3', title: 'Tandatangan borang lawatan sekolah', dueDate: '20 Jan 2027', childId: 'c1', done: true }
+    ];
+
+    const INITIAL_CERTIFICATES = [
+      { id: 'cert1', childId: 'c1', title: 'Sijil Kecemerlangan Ejaan (Tempat Pertama)', year: '2026', category: 'Akademik' },
+      { id: 'cert2', childId: 'c1', title: 'Anugerah Kehadiran Penuh', year: '2026', category: 'Disiplin' },
+      { id: 'cert3', childId: 'c2', title: 'Sijil Penyertaan Pertandingan Mewarna', year: '2026', category: 'Kreativiti' }
+    ];
+
+    const INITIAL_KEY_DATES = [
+      { id: 'kd1', date: '2027-01-12', title: 'Yuran baju sukan Aina', childId: 'c1' },
+      { id: 'kd2', date: '2027-01-18', title: 'Temujanji doktor gigi Adam', childId: 'c2' },
+      { id: 'kd3', date: '2027-01-20', title: 'Borang lawatan sekolah', childId: 'c1' }
+    ];
+
+    // Tukar PIN keluarga di sini (4 digit)
+    const FAMILY_PIN = '1234';
+
+    function App() {
+      const [isUnlocked, setIsUnlocked] = useState(false);
+      const [pinInput, setPinInput] = useState('');
+      const [pinError, setPinError] = useState(false);
+
+      const handlePinSubmit = (e) => {
+        e.preventDefault();
+        if (pinInput === FAMILY_PIN) {
+          setIsUnlocked(true);
+          setPinError(false);
+          setPinInput('');
+        } else {
+          setPinError(true);
+          setPinInput('');
+        }
+      };
+
+      const [activeTab, setActiveTab] = useState('notes');
+      const [children, setChildren] = useState(INITIAL_CHILDREN);
+      const [selectedChildId, setSelectedChildId] = useState('all');
+      const [notes, setNotes] = useState(INITIAL_NOTES);
+      const [routines] = useState(INITIAL_ROUTINES);
+      const [todos, setTodos] = useState(INITIAL_TODOS);
+      const [certificates, setCertificates] = useState(INITIAL_CERTIFICATES);
+
+      const [currentMonthDate, setCurrentMonthDate] = useState(new Date(2027, 0, 1));
+      const [selectedDateStr, setSelectedDateStr] = useState('2027-01-01');
+      const [keyDates] = useState(INITIAL_KEY_DATES);
+
+      const [searchQuery, setSearchQuery] = useState('');
+      const [showAddNoteModal, setShowAddNoteModal] = useState(false);
+      const [showAddTodoModal, setShowAddTodoModal] = useState(false);
+      const [showAddChildModal, setShowAddChildModal] = useState(false);
+      const [editingHealth, setEditingHealth] = useState(false);
+
+      const [newNote, setNewNote] = useState({
+        childId: 'c1', category: 'Pencapaian', mood: 'Gembira', title: '', note: '',
+        hasCert: false, certTitle: '', imagePreview: null
+      });
+      const [newTodo, setNewTodo] = useState({ title: '', dueDate: '', childId: 'c1' });
+      const [newChild, setNewChild] = useState({ name: '', age: '', avatar: '👶', allergy: 'Tiada alahan' });
+      const [healthDraft, setHealthDraft] = useState({});
+      const fileInputRef = useRef(null);
+
+      const activeChildObj = children.find(c => c.id === selectedChildId) || children[0];
+      const getChildById = (id) => children.find(c => c.id === id);
+
+      const filteredNotes = notes.filter(b => {
+        const matchChild = selectedChildId === 'all' || b.childId === selectedChildId;
+        const matchSearch = b.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            b.note.toLowerCase().includes(searchQuery.toLowerCase());
+        return matchChild && matchSearch;
+      });
+      const filteredTodos = todos.filter(t => selectedChildId === 'all' || t.childId === selectedChildId);
+      const filteredRoutines = routines.filter(r => selectedChildId === 'all' || r.children.includes(selectedChildId));
+      const filteredCerts = certificates.filter(c => selectedChildId === 'all' || c.childId === selectedChildId);
+
+      const handleImageUpload = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => setNewNote(prev => ({ ...prev, imagePreview: reader.result }));
+        reader.readAsDataURL(file);
+      };
+
+      const handleSaveNote = (e) => {
+        e.preventDefault();
+        if (!newNote.title.trim()) return;
+        const today = new Date();
+        const formattedDate = today.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+        setNotes(prev => [{
+          id: 'n_' + Date.now(), childId: newNote.childId, date: formattedDate,
+          category: newNote.category, mood: newNote.mood, title: newNote.title,
+          note: newNote.note, author: 'Ibu/Ayah', hasCert: newNote.hasCert,
+          certTitle: newNote.certTitle || 'Sijil', imagePreview: newNote.imagePreview,
+          reactions: 0, liked: false
+        }, ...prev]);
+        if (newNote.hasCert && newNote.certTitle) {
+          setCertificates(prev => [{
+            id: 'cert_' + Date.now(), childId: newNote.childId,
+            title: newNote.certTitle, year: today.getFullYear().toString(), category: newNote.category
+          }, ...prev]);
+        }
+        setNewNote({ childId: children[0]?.id || 'c1', category: 'Pencapaian', mood: 'Gembira', title: '', note: '', hasCert: false, certTitle: '', imagePreview: null });
+        setShowAddNoteModal(false);
+      };
+
+      const toggleLike = (id) => {
+        setNotes(prev => prev.map(b => b.id === id ? { ...b, liked: !b.liked, reactions: b.liked ? b.reactions - 1 : b.reactions + 1 } : b));
+      };
+
+      const handleSaveTodo = (e) => {
+        e.preventDefault();
+        if (!newTodo.title.trim()) return;
+        setTodos(prev => [{ id: 't_' + Date.now(), title: newTodo.title, dueDate: newTodo.dueDate || 'Akan datang', childId: newTodo.childId, done: false }, ...prev]);
+        setNewTodo({ title: '', dueDate: '', childId: children[0]?.id || 'c1' });
+        setShowAddTodoModal(false);
+      };
+
+      const toggleTodo = (id) => setTodos(prev => prev.map(t => t.id === id ? { ...t, done: !t.done } : t));
+      const deleteTodo = (id) => setTodos(prev => prev.filter(t => t.id !== id));
+
+      const handleAddChild = (e) => {
+        e.preventDefault();
+        if (!newChild.name.trim()) return;
+        setChildren(prev => [...prev, {
+          id: 'c_' + Date.now(), name: newChild.name, age: newChild.age || '-',
+          avatar: newChild.avatar, color: 'bg-[#F3EEF9] text-[#5A4B6E]',
+          allergy: newChild.allergy || 'Tiada alahan', height: '-', weight: '-',
+          lastMeasured: 'Baru', clothesSize: '-', shoeSize: '-', glasses: 'Tiada', bloodType: '-'
+        }]);
+        setNewChild({ name: '', age: '', avatar: '👶', allergy: 'Tiada alahan' });
+        setShowAddChildModal(false);
+      };
+
+      const startEditHealth = () => { setHealthDraft({ ...activeChildObj }); setEditingHealth(true); };
+      const saveHealth = () => {
+        const today = new Date().toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+        setChildren(prev => prev.map(c => c.id === healthDraft.id ? { ...healthDraft, lastMeasured: today } : c));
+        setEditingHealth(false);
+      };
+
+      const year = currentMonthDate.getFullYear();
+      const month = currentMonthDate.getMonth();
+      const monthNames = ['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+      const dayNames = ['Isn','Sel','Rab','Kha','Jum','Sab','Ahd'];
+      const firstDayOfMonth = new Date(year, month, 1).getDay();
+      const startOffset = firstDayOfMonth === 0 ? 6 : firstDayOfMonth - 1;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const calendarCells = [];
+      for (let i = 0; i < startOffset; i++) calendarCells.push(null);
+      for (let d = 1; d <= daysInMonth; d++) {
+        calendarCells.push({ day: d, dateStr: `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}` });
+      }
+      const selectedDateEvents = keyDates.filter(kd => kd.date === selectedDateStr && (selectedChildId === 'all' || kd.childId === selectedChildId));
+
+      if (!isUnlocked) {
+        return (
+          <div className="min-h-screen bg-[#FAF7F5] flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-xs rounded-3xl p-6 shadow-sm border border-[#EFE6E1] text-center space-y-4">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-[#F3C6C6] to-[#D9C8F2] flex items-center justify-center shadow-sm">
+                <Icon name="lock" className="w-7 h-7 text-[#4A4453]" />
+              </div>
+              <div>
+                <h1 className="text-lg font-bold text-[#3D354B]">Jurnal Keluarga</h1>
+                <p className="text-xs text-[#8C8396] mt-1">Masukkan PIN keluarga untuk masuk</p>
+              </div>
+              <form onSubmit={handlePinSubmit} className="space-y-3">
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength="6"
+                  value={pinInput}
+                  onChange={e => { setPinInput(e.target.value); setPinError(false); }}
+                  placeholder="••••"
+                  className="w-full text-center tracking-[0.5em] text-xl font-bold px-4 py-3 rounded-2xl border border-[#EFE6E1] bg-[#FAF7F5] text-[#3D354B] focus:outline-none focus:ring-2 focus:ring-[#D9C8F2]"
+                  autoFocus
+                />
+                {pinError && <p className="text-xs font-semibold text-[#D95B74]">PIN salah. Cuba lagi.</p>}
+                <button type="submit" className="w-full bg-[#A8D8C8] hover:bg-[#95CEBC] text-[#2F4A41] font-semibold py-3 rounded-2xl text-sm transition shadow-sm">
+                  Buka Aplikasi
+                </button>
+              </form>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="min-h-screen bg-[#FAF7F5] text-[#4A4453] pb-24">
+          <header className="sticky top-0 z-30 bg-[#FAF7F5]/95 backdrop-blur-md border-b border-[#EFE6E1] px-4 py-3.5">
+            <div className="max-w-4xl mx-auto flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#F3C6C6] to-[#D9C8F2] flex items-center justify-center shadow-sm">
+                  <Icon name="sparkles" className="w-5 h-5 text-[#4A4453]" />
+                </div>
+                <div>
+                  <h1 className="text-lg font-bold text-[#3D354B] leading-tight">Jurnal Keluarga</h1>
+                  <p className="text-xs text-[#8C8396]">Rekod, memori & jadual anak-anak</p>
+                </div>
+              </div>
+              <button onClick={() => setShowAddNoteModal(true)} className="hidden sm:flex items-center gap-2 bg-[#A8D8C8] hover:bg-[#95CEBC] text-[#2F4A41] font-semibold text-sm px-4 py-2 rounded-full transition shadow-sm">
+                <Icon name="plus" className="w-4 h-4" /> Catat Nota Baru
+              </button>
+            </div>
+          </header>
+
+          <main className="max-w-4xl mx-auto px-4 pt-5 space-y-5">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+              {activeTab !== 'health' && (
+                <button onClick={() => setSelectedChildId('all')} className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition ${selectedChildId === 'all' ? 'bg-[#D9C8F2] text-[#3D354B] shadow-sm' : 'bg-white text-[#7A7185] border border-[#EFE6E1]'}`}>
+                  Semua Anak
+                </button>
+              )}
+              {children.map(child => {
+                const isActive = selectedChildId === child.id || (activeTab === 'health' && selectedChildId === 'all' && child.id === children[0].id);
+                return (
+                  <button key={child.id} onClick={() => setSelectedChildId(child.id)} className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition ${isActive ? 'bg-[#D9C8F2] text-[#3D354B] shadow-sm' : 'bg-white text-[#7A7185] border border-[#EFE6E1]'}`}>
+                    <span>{child.avatar}</span> {child.name}
+                  </button>
+                );
+              })}
+              <button onClick={() => setShowAddChildModal(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap bg-white/70 text-[#8C8396] border border-dashed border-[#D8CECB]">
+                <Icon name="user-plus" className="w-4 h-4" /> Tambah
+              </button>
+            </div>
+
+            {activeTab === 'notes' && (
+              <div className="space-y-4">
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#A094AB]">
+                    <Icon name="search" className="w-4 h-4" />
+                  </span>
+                  <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Cari memori, surat sekolah, atau sijil..." className="w-full bg-white text-[#3D354B] placeholder-[#A094AB] pl-11 pr-4 py-3 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-[#D9C8F2] shadow-sm border border-[#EFE6E1]" />
+                </div>
+
+                {filteredNotes.map(note => {
+                  const child = getChildById(note.childId);
+                  return (
+                    <article key={note.id} className="bg-white rounded-3xl p-5 shadow-sm border border-[#EFE6E1] space-y-3">
+                      <div className="flex items-center gap-3">
+                        <div className="bg-[#F6EEF9] px-2.5 py-1.5 rounded-xl text-center min-w-[54px]">
+                          <p className="text-xs font-bold text-[#5A4B6E]">{note.date.split(' ')[0]}</p>
+                          <p className="text-[10px] font-medium text-[#8C8396] uppercase">{note.date.split(' ')[1]}</p>
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {child && <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full ${child.color}`}>{child.avatar} {child.name}</span>}
+                            <span className="text-xs text-[#8C8396]">• {note.category}</span>
+                          </div>
+                          <h3 className="font-bold text-[#3D354B] text-base mt-1">{note.title}</h3>
+                        </div>
+                      </div>
+                      <p className="text-sm text-[#5C5466] leading-relaxed">{note.note}</p>
+                      {note.imagePreview && <img src={note.imagePreview} alt={note.title} className="w-full max-h-72 object-cover rounded-2xl border border-[#EFE6E1]" />}
+                      {note.hasCert && !note.imagePreview && (
+                        <div className="bg-[#FFF9F2] border-2 border-[#F3D9B8] rounded-2xl p-5 text-center space-y-1">
+                          <Icon name="award" className="w-8 h-8 text-[#E0A96D] mx-auto" />
+                          <p className="text-[10px] uppercase tracking-widest text-[#B5895A] font-semibold">Rekod Sijil</p>
+                          <p className="font-serif text-lg font-bold text-[#3D354B]">{note.certTitle}</p>
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between pt-2 border-t border-[#F4ECE7]">
+                        <span className="text-xs text-[#9C92A6]">oleh {note.author}</span>
+                        <button onClick={() => toggleLike(note.id)} className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full transition ${note.liked ? 'bg-[#FFE4E8] text-[#D95B74]' : 'bg-[#F4EEF2] text-[#7A7185]'}`}>
+                          <Icon name="heart" className="w-3.5 h-3.5" /> {note.reactions > 0 ? note.reactions : 'Suka'}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+
+            {activeTab === 'calendar' && (
+              <div className="space-y-4">
+                <section className="bg-white rounded-3xl p-5 shadow-sm border border-[#EFE6E1] space-y-4">
+                  <div className="flex items-center justify-between">
+                    <button onClick={() => setCurrentMonthDate(new Date(year, month - 1, 1))} className="w-9 h-9 rounded-full bg-[#F3EEF9] flex items-center justify-center">
+                      <Icon name="chevron-left" className="w-5 h-5 text-[#3D354B]" />
+                    </button>
+                    <h2 className="text-lg font-bold text-[#3D354B]">{monthNames[month]} {year}</h2>
+                    <button onClick={() => setCurrentMonthDate(new Date(year, month + 1, 1))} className="w-9 h-9 rounded-full bg-[#F3EEF9] flex items-center justify-center">
+                      <Icon name="chevron-right" className="w-5 h-5 text-[#3D354B]" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-7 gap-1 text-center">
+                    {dayNames.map(dn => <div key={dn} className="text-[11px] font-bold text-[#A094AB] py-1">{dn}</div>)}
+                  </div>
+                  <div className="grid grid-cols-7 gap-1.5">
+                    {calendarCells.map((cell, idx) => {
+                      if (!cell) return <div key={`empty-${idx}`} />;
+                      const isSelected = cell.dateStr === selectedDateStr;
+                      const hasEvent = keyDates.some(kd => kd.date === cell.dateStr && (selectedChildId === 'all' || kd.childId === selectedChildId));
+                      return (
+                        <button key={cell.dateStr} onClick={() => setSelectedDateStr(cell.dateStr)} className={`h-10 rounded-xl text-sm font-semibold flex flex-col items-center justify-center transition ${isSelected ? 'bg-[#A8D8C8] text-[#2F4A41]' : 'text-[#4A4453] hover:bg-[#F3EEF9]'}`}>
+                          {cell.day}
+                          {hasEvent && <span className={`w-1.5 h-1.5 rounded-full mt-0.5 ${isSelected ? 'bg-[#2F4A41]' : 'bg-[#F09BB0]'}`} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="pt-3 border-t border-[#F4ECE7]">
+                    <p className="text-xs font-bold text-[#7A7185] mb-2">Tarikh dipilih: {selectedDateStr}</p>
+                    {selectedDateEvents.length === 0 ? (
+                      <p className="text-xs text-[#A094AB] italic">Tiada tarikh penting pada hari ini.</p>
+                    ) : selectedDateEvents.map(ev => (
+                      <div key={ev.id} className="flex items-center justify-between bg-[#FAF7F5] px-3.5 py-2 rounded-xl border border-[#EFE6E1] mb-1.5">
+                        <span className="text-sm font-semibold text-[#3D354B]">{ev.title}</span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <section className="bg-white rounded-3xl p-5 shadow-sm border border-[#EFE6E1] space-y-3">
+                    <h3 className="font-bold text-[#3D354B]">Rutin Harian</h3>
+                    {filteredRoutines.map(r => (
+                      <div key={r.id} className="flex items-center gap-3 bg-[#FAF7F5] p-3 rounded-2xl border border-[#EFE6E1]">
+                        <span className="text-xs font-bold text-[#5A4B6E] bg-[#F3EEF9] px-2.5 py-1 rounded-xl">{r.time}</span>
+                        <span className="text-sm font-medium text-[#3D354B]">{r.task}</span>
+                      </div>
+                    ))}
+                  </section>
+
+                  <section className="bg-white rounded-3xl p-5 shadow-sm border border-[#EFE6E1] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-bold text-[#3D354B]">Tugasan & Yuran</h3>
+                      <button onClick={() => setShowAddTodoModal(true)} className="text-xs font-semibold bg-[#F3EEF9] text-[#5A4B6E] px-3 py-1.5 rounded-full">+ Tambah</button>
+                    </div>
+                    {filteredTodos.map(t => (
+                      <div key={t.id} className="flex items-center justify-between p-3 rounded-2xl border border-[#EFE6E1]">
+                        <button onClick={() => toggleTodo(t.id)} className="flex items-center gap-2.5 text-left">
+                          <Icon name={t.done ? "check-circle-2" : "circle"} className={`w-5 h-5 ${t.done ? 'text-[#A8D8C8]' : 'text-[#D8CECB]'}`} />
+                          <div>
+                            <p className={`text-sm font-medium ${t.done ? 'line-through text-[#8C8396]' : 'text-[#3D354B]'}`}>{t.title}</p>
+                            <p className="text-[11px] text-[#8C8396]">{t.dueDate}</p>
+                          </div>
+                        </button>
+                        <button onClick={() => deleteTodo(t.id)} className="text-[#B8AEC2] hover:text-[#D95B74]">
+                          <Icon name="trash-2" className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </section>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'health' && activeChildObj && (
+              <div className="space-y-4">
+                <div className="bg-[#FCEAEA] border border-[#F5CECE] rounded-3xl p-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-bold uppercase text-[#A83838]">Alahan • {activeChildObj.name}</p>
+                    <p className="text-base font-bold text-[#6E1F1F]">{activeChildObj.allergy}</p>
+                  </div>
+                  {!editingHealth ? (
+                    <button onClick={startEditHealth} className="bg-white text-[#3D354B] text-xs font-semibold px-3 py-2 rounded-full shadow-sm">Kemaskini</button>
+                  ) : (
+                    <button onClick={saveHealth} className="bg-[#A8D8C8] text-[#2F4A41] text-xs font-semibold px-3.5 py-2 rounded-full shadow-sm">Simpan</button>
+                  )}
+                </div>
+
+                {editingHealth && (
+                  <div className="bg-white rounded-3xl p-5 border border-[#D9C8F2] grid grid-cols-2 gap-3">
+                    <input value={healthDraft.allergy || ''} onChange={e => setHealthDraft({...healthDraft, allergy: e.target.value})} placeholder="Alahan" className="px-3 py-2 rounded-xl border border-[#EFE6E1] text-sm" />
+                    <input value={healthDraft.height || ''} onChange={e => setHealthDraft({...healthDraft, height: e.target.value})} placeholder="Tinggi (cm)" className="px-3 py-2 rounded-xl border border-[#EFE6E1] text-sm" />
+                    <input value={healthDraft.weight || ''} onChange={e => setHealthDraft({...healthDraft, weight: e.target.value})} placeholder="Berat (kg)" className="px-3 py-2 rounded-xl border border-[#EFE6E1] text-sm" />
+                    <input value={healthDraft.shoeSize || ''} onChange={e => setHealthDraft({...healthDraft, shoeSize: e.target.value})} placeholder="Saiz Kasut" className="px-3 py-2 rounded-xl border border-[#EFE6E1] text-sm" />
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-white rounded-3xl p-4 border border-[#EFE6E1]">
+                    <p className="text-xs text-[#8C8396]">Tinggi</p>
+                    <p className="text-2xl font-bold text-[#3D354B]">{activeChildObj.height} cm</p>
+                  </div>
+                  <div className="bg-white rounded-3xl p-4 border border-[#EFE6E1]">
+                    <p className="text-xs text-[#8C8396]">Berat</p>
+                    <p className="text-2xl font-bold text-[#3D354B]">{activeChildObj.weight} kg</p>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-3xl p-5 border border-[#EFE6E1] space-y-2">
+                  <h3 className="font-bold text-[#3D354B]">Sijil & Pencapaian</h3>
+                  {filteredCerts.filter(c => c.childId === activeChildObj.id).map(cert => (
+                    <div key={cert.id} className="flex items-center justify-between bg-[#FAF7F5] p-3 rounded-2xl border border-[#EFE6E1]">
+                      <span className="text-sm font-semibold text-[#3D354B]">{cert.title}</span>
+                      <span className="text-xs text-[#8C8396]">{cert.year}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </main>
+
+          {/* Navigasi Bawah Telefon */}
+          <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#EFE6E1] px-4 py-2 flex items-center justify-around shadow-lg">
+            <button onClick={() => setActiveTab('notes')} className={`flex flex-col items-center gap-1 px-4 py-1 ${activeTab === 'notes' ? 'text-[#3D354B] font-bold' : 'text-[#A094AB]'}`}>
+              <Icon name="book-open" className="w-5 h-5" />
+              <span className="text-[11px]">Jurnal</span>
+            </button>
+            <button onClick={() => setShowAddNoteModal(true)} className="w-12 h-12 -mt-6 rounded-full bg-gradient-to-br from-[#F3C6C6] to-[#D9C8F2] text-[#3D354B] flex items-center justify-center shadow-md border-4 border-white">
+              <Icon name="plus" className="w-6 h-6" />
+            </button>
+            <button onClick={() => setActiveTab('calendar')} className={`flex flex-col items-center gap-1 px-4 py-1 ${activeTab === 'calendar' ? 'text-[#3D354B] font-bold' : 'text-[#A094AB]'}`}>
+              <Icon name="calendar" className="w-5 h-5" />
+              <span className="text-[11px]">Jadual</span>
+            </button>
+            <button onClick={() => setActiveTab('health')} className={`flex flex-col items-center gap-1 px-4 py-1 ${activeTab === 'health' ? 'text-[#3D354B] font-bold' : 'text-[#A094AB]'}`}>
+              <Icon name="heart-pulse" className="w-5 h-5" />
+              <span className="text-[11px]">Rekod</span>
+            </button>
+          </nav>
+
+          {/* Modal Tambah Nota */}
+          {showAddNoteModal && (
+            <div className="fixed inset-0 z-50 bg-[#3D354B]/40 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-[#FAF7F5] w-full max-w-md rounded-3xl p-6 shadow-xl">
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-lg font-bold text-[#3D354B]">Catat Nota Baru</h2>
+                  <button onClick={() => setShowAddNoteModal(false)}><Icon name="x" /></button>
+                </div>
+                <form onSubmit={handleSaveNote} className="space-y-3">
+                  <select value={newNote.childId} onChange={e => setNewNote({...newNote, childId: e.target.value})} className="w-full px-3 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm">
+                    {children.map(c => <option key={c.id} value={c.id}>{c.avatar} {c.name}</option>)}
+                  </select>
+                  <input required type="text" value={newNote.title} onChange={e => setNewNote({...newNote, title: e.target.value})} placeholder="Tajuk ringkas" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
+                  <textarea rows="3" value={newNote.note} onChange={e => setNewNote({...newNote, note: e.target.value})} placeholder="Catatan / cerita..." className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
+                  <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                  <button type="button" onClick={() => fileInputRef.current?.click()} className="w-full border-2 border-dashed border-[#D8CECB] text-[#8C8396] py-2 rounded-xl text-sm">Muat Naik Gambar / Sijil</button>
+                  <button type="submit" className="w-full bg-[#A8D8C8] text-[#2F4A41] font-semibold py-3 rounded-xl text-sm">Simpan ke Jurnal</button>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* Modal Tambah Tugasan */}
+          {showAddTodoModal && (
+            <div className="fixed inset-0 z-50 bg-[#3D354B]/40 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-[#FAF7F5] w-full max-w-sm rounded-3xl p-6 shadow-xl">
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-lg font-bold text-[#3D354B]">Tambah Tugasan</h2>
+                  <button onClick={() => setShowAddTodoModal(false)}><Icon name="x" /></button>
+                </div>
+                <form onSubmit={handleSaveTodo} className="space-y-3">
+                  <input required value={newTodo.title} onChange={e => setNewTodo({...newTodo, title: e.target.value})} placeholder="Perkara" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
+                  <input value={newTodo.dueDate} onChange={e => setNewTodo({...newTodo, dueDate: e.target.value})} placeholder="Tarikh akhir" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
+                  <button type="submit" className="w-full bg-[#A8D8C8] text-[#2F4A41] font-semibold py-2.5 rounded-xl text-sm">Simpan</button>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* Modal Tambah Anak */}
+          {showAddChildModal && (
+            <div className="fixed inset-0 z-50 bg-[#3D354B]/40 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-[#FAF7F5] w-full max-w-sm rounded-3xl p-6 shadow-xl">
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-lg font-bold text-[#3D354B]">Tambah Anak</h2>
+                  <button onClick={() => setShowAddChildModal(false)}><Icon name="x" /></button>
+                </div>
+                <form onSubmit={handleAddChild} className="space-y-3">
+                  <input required value={newChild.name} onChange={e => setNewChild({...newChild, name: e.target.value})} placeholder="Nama panggilan" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
+                  <input value={newChild.age} onChange={e => setNewChild({...newChild, age: e.target.value})} placeholder="Umur" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
+                  <button type="submit" className="w-full bg-[#A8D8C8] text-[#2F4A41] font-semibold py-2.5 rounded-xl text-sm">Tambah</button>
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
