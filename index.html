@@ -66,70 +66,21 @@
       return <span ref={ref} className="inline-flex items-center justify-center" />;
     };
 
-    const INITIAL_CHILDREN = [
-      {
-        id: 'c1', name: 'Aina', age: '9 tahun', avatar: '👧',
-        color: 'bg-[#DCE7DC] text-[#2B4232]',
-        allergy: 'Kacang tanah (Teruk)', height: '132.5', weight: '27.4',
-        lastMeasured: '10 Dis 2026', clothesSize: 'Umur 9–10', shoeSize: 'UK 2',
-        glasses: 'Tiada', bloodType: 'O+'
-      },
-      {
-        id: 'c2', name: 'Adam', age: '5 tahun', avatar: '👦',
-        color: 'bg-[#E1EAF5] text-[#2C4359]',
-        allergy: 'Tiada alahan', height: '110.2', weight: '18.5',
-        lastMeasured: '15 Dis 2026', clothesSize: 'Umur 5–6', shoeSize: 'UK 10',
-        glasses: 'Tiada', bloodType: 'A+'
-      }
-    ];
+    const INITIAL_CHILDREN = [];
 
-    const INITIAL_NOTES = [
-      {
-        id: 'b1', childId: 'c1', date: '9 Dis 2026', category: 'Akademik', mood: 'Gembira',
-        title: 'Menang pertandingan ejaan kelas!',
-        note: 'Aina berlatih setiap malam minggu ini. Sangat bangga dengan usaha dan keyakinan dia.',
-        author: 'Ibu', hasCert: true, certTitle: 'Sijil Kecemerlangan Ejaan',
-        reactions: 2, liked: true
-      },
-      {
-        id: 'b2', childId: 'c2', date: '8 Dis 2026', category: 'Pencapaian', mood: 'Teruja',
-        title: 'Pertama kali tulis nama sendiri',
-        note: 'Adam berjaya tulis nama penuh sendiri tanpa meniru contoh.',
-        author: 'Ayah', hasCert: false, reactions: 1, liked: false
-      },
-      {
-        id: 'b3', childId: 'c1', date: '5 Dis 2026', category: 'Dokumen Sekolah', mood: 'Penting',
-        title: 'Surat Makluman Hari Sukan 2027',
-        note: 'Rumah sukan Biru. Baju sukan perlu dipakai bermula 12 Januari. Yuran baju RM35.',
-        author: 'Ibu', hasCert: false, reactions: 0, liked: false
-      }
-    ];
+    const INITIAL_NOTES = [];
 
-    const INITIAL_ROUTINES = [
-      { id: 'r1', time: '06:30 PG', task: 'Bangun tidur & bersiap ke sekolah', children: ['c1', 'c2'] },
-      { id: 'r2', time: '07:00 PG', task: 'Sarapan pagi bersama', children: ['c1', 'c2'] },
-      { id: 'r3', time: '02:30 PTG', task: 'Kelas tambahan / Mengaji', children: ['c1'] },
-      { id: 'r4', time: '05:00 PTG', task: 'Riadah petang di taman', children: ['c1', 'c2'] },
-      { id: 'r5', time: '08:30 MLM', task: 'Kemaskan beg sekolah & tidur', children: ['c1', 'c2'] }
-    ];
+    const INITIAL_ROUTINES = [];
 
-    const INITIAL_TODOS = [
-      { id: 't1', title: 'Bayar yuran baju sukan Aina (RM35)', dueDate: '12 Jan 2027', childId: 'c1', done: false },
-      { id: 't2', title: 'Temujanji doktor gigi Adam', dueDate: '18 Jan 2027', childId: 'c2', done: false },
-      { id: 't3', title: 'Tandatangan borang lawatan sekolah', dueDate: '20 Jan 2027', childId: 'c1', done: true }
-    ];
+    const INITIAL_TODOS = [];
 
-    const INITIAL_CERTIFICATES = [
-      { id: 'cert1', childId: 'c1', title: 'Sijil Kecemerlangan Ejaan (Tempat Pertama)', year: '2026', category: 'Akademik' },
-      { id: 'cert2', childId: 'c1', title: 'Anugerah Kehadiran Penuh', year: '2026', category: 'Disiplin' },
-      { id: 'cert3', childId: 'c2', title: 'Sijil Penyertaan Pertandingan Mewarna', year: '2026', category: 'Kreativiti' }
-    ];
+    const INITIAL_CERTIFICATES = [];
 
-    const INITIAL_KEY_DATES = [
-      { id: 'kd1', date: '2027-01-12', title: 'Yuran baju sukan Aina', childId: 'c1' },
-      { id: 'kd2', date: '2027-01-18', title: 'Temujanji doktor gigi Adam', childId: 'c2' },
-      { id: 'kd3', date: '2027-01-20', title: 'Borang lawatan sekolah', childId: 'c1' }
-    ];
+    const INITIAL_KEY_DATES = [];
+
+    const INITIAL_TIMETABLE = [];
+
+    const INITIAL_ACTIVITIES = [];
 
     // Tukar PIN keluarga di sini (4 digit)
     const FAMILY_PIN = '1234';
@@ -158,6 +109,10 @@
       const [routines] = useState(INITIAL_ROUTINES);
       const [todos, setTodos] = useState(INITIAL_TODOS);
       const [certificates, setCertificates] = useState(INITIAL_CERTIFICATES);
+      const [timetable, setTimetable] = useState(INITIAL_TIMETABLE);
+      const [selectedTimetableDay, setSelectedTimetableDay] = useState('Isnin');
+      const [scheduleImages, setScheduleImages] = useState({ sekolah: null, kafa: null });
+      const [activities, setActivities] = useState(INITIAL_ACTIVITIES);
 
       const [currentMonthDate, setCurrentMonthDate] = useState(new Date(2027, 0, 1));
       const [selectedDateStr, setSelectedDateStr] = useState('2027-01-01');
@@ -167,6 +122,8 @@
       const [showAddNoteModal, setShowAddNoteModal] = useState(false);
       const [showAddTodoModal, setShowAddTodoModal] = useState(false);
       const [showAddChildModal, setShowAddChildModal] = useState(false);
+      const [showAddTimetableModal, setShowAddTimetableModal] = useState(false);
+      const [showAddActivityModal, setShowAddActivityModal] = useState(false);
       const [editingHealth, setEditingHealth] = useState(false);
 
       const [newNote, setNewNote] = useState({
@@ -175,8 +132,12 @@
       });
       const [newTodo, setNewTodo] = useState({ title: '', dueDate: '', childId: 'c1' });
       const [newChild, setNewChild] = useState({ name: '', age: '', avatar: '👶', allergy: 'Tiada alahan' });
+      const [newTimetable, setNewTimetable] = useState({ day: 'Isnin', time: '', subject: '', childId: 'c1' });
+      const [newActivity, setNewActivity] = useState({ type: 'Sekolah', title: '', dayOrDate: '', time: '', note: '', childId: 'c1' });
       const [healthDraft, setHealthDraft] = useState({});
       const fileInputRef = useRef(null);
+      const sekolahInputRef = useRef(null);
+      const kafaInputRef = useRef(null);
 
       const activeChildObj = children.find(c => c.id === selectedChildId) || children[0];
       const getChildById = (id) => children.find(c => c.id === id);
@@ -190,6 +151,38 @@
       const filteredTodos = todos.filter(t => selectedChildId === 'all' || t.childId === selectedChildId);
       const filteredRoutines = routines.filter(r => selectedChildId === 'all' || r.children.includes(selectedChildId));
       const filteredCerts = certificates.filter(c => selectedChildId === 'all' || c.childId === selectedChildId);
+      const filteredTimetable = timetable.filter(
+        tt => tt.day === selectedTimetableDay && (selectedChildId === 'all' || tt.childId === selectedChildId)
+      );
+      const filteredActivities = activities.filter(
+        act => selectedChildId === 'all' || act.childId === selectedChildId
+      );
+
+      const handleScheduleUpload = (type, e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => setScheduleImages(prev => ({ ...prev, [type]: reader.result }));
+        reader.readAsDataURL(file);
+      };
+
+      const handleSaveActivity = (e) => {
+        e.preventDefault();
+        if (!newActivity.title.trim()) return;
+        setActivities(prev => [{
+          id: 'act_' + Date.now(),
+          type: newActivity.type,
+          title: newActivity.title,
+          dayOrDate: newActivity.dayOrDate || '-',
+          time: newActivity.time || '-',
+          note: newActivity.note || '',
+          childId: newActivity.childId || children[0]?.id || 'c1'
+        }, ...prev]);
+        setNewActivity({ type: 'Sekolah', title: '', dayOrDate: '', time: '', note: '', childId: children[0]?.id || 'c1' });
+        setShowAddActivityModal(false);
+      };
+
+      const deleteActivity = (id) => setActivities(prev => prev.filter(a => a.id !== id));
 
       const handleImageUpload = (e) => {
         const file = e.target.files?.[0];
@@ -235,6 +228,22 @@
 
       const toggleTodo = (id) => setTodos(prev => prev.map(t => t.id === id ? { ...t, done: !t.done } : t));
       const deleteTodo = (id) => setTodos(prev => prev.filter(t => t.id !== id));
+
+      const handleSaveTimetable = (e) => {
+        e.preventDefault();
+        if (!newTimetable.subject.trim()) return;
+        setTimetable(prev => [...prev, {
+          id: 'tt_' + Date.now(),
+          day: newTimetable.day,
+          time: newTimetable.time || '-',
+          subject: newTimetable.subject,
+          childId: newTimetable.childId || children[0]?.id || 'c1'
+        }]);
+        setNewTimetable({ day: selectedTimetableDay, time: '', subject: '', childId: children[0]?.id || 'c1' });
+        setShowAddTimetableModal(false);
+      };
+
+      const deleteTimetable = (id) => setTimetable(prev => prev.filter(tt => tt.id !== id));
 
       const handleAddChild = (e) => {
         e.preventDefault();
@@ -428,38 +437,84 @@
                   </div>
                 </section>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <section className="bg-white rounded-3xl p-5 shadow-sm border border-[#EFE6E1] space-y-3">
-                    <h3 className="font-bold text-[#3D354B]">Rutin Harian</h3>
-                    {filteredRoutines.map(r => (
-                      <div key={r.id} className="flex items-center gap-3 bg-[#FAF7F5] p-3 rounded-2xl border border-[#EFE6E1]">
-                        <span className="text-xs font-bold text-[#5A4B6E] bg-[#F3EEF9] px-2.5 py-1 rounded-xl">{r.time}</span>
-                        <span className="text-sm font-medium text-[#3D354B]">{r.task}</span>
+                {/* Seksyen Muat Naik Jadual Sekolah & KAFA */}
+                <section className="bg-white rounded-3xl p-5 shadow-sm border border-[#EFE6E1] space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-bold text-[#3D354B]">Jadual Sekolah & KAFA (Muat Naik)</h3>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {/* Kad Jadual Sekolah */}
+                    <div className="bg-[#FAF7F5] border border-[#EFE6E1] rounded-2xl p-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[#3D354B]">Jadual Sekolah</span>
+                        <input ref={sekolahInputRef} type="file" accept="image/*" onChange={e => handleScheduleUpload('sekolah', e)} className="hidden" />
+                        <button type="button" onClick={() => sekolahInputRef.current?.click()} className="text-[11px] font-semibold bg-[#F3EEF9] text-[#5A4B6E] px-2.5 py-1 rounded-full">
+                          {scheduleImages.sekolah ? 'Tukar Gambar' : '+ Upload'}
+                        </button>
                       </div>
-                    ))}
-                  </section>
-
-                  <section className="bg-white rounded-3xl p-5 shadow-sm border border-[#EFE6E1] space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-bold text-[#3D354B]">Tugasan & Yuran</h3>
-                      <button onClick={() => setShowAddTodoModal(true)} className="text-xs font-semibold bg-[#F3EEF9] text-[#5A4B6E] px-3 py-1.5 rounded-full">+ Tambah</button>
+                      {scheduleImages.sekolah ? (
+                        <img src={scheduleImages.sekolah} alt="Jadual Sekolah" className="w-full rounded-xl border border-[#EFE6E1] object-contain max-h-64 bg-white" />
+                      ) : (
+                        <button type="button" onClick={() => sekolahInputRef.current?.click()} className="w-full py-8 border-2 border-dashed border-[#D8CECB] rounded-xl text-xs text-[#8C8396] hover:bg-white transition">
+                          Tekan untuk muat naik gambar jadual sekolah
+                        </button>
+                      )}
                     </div>
-                    {filteredTodos.map(t => (
-                      <div key={t.id} className="flex items-center justify-between p-3 rounded-2xl border border-[#EFE6E1]">
-                        <button onClick={() => toggleTodo(t.id)} className="flex items-center gap-2.5 text-left">
-                          <Icon name={t.done ? "check-circle-2" : "circle"} className={`w-5 h-5 ${t.done ? 'text-[#A8D8C8]' : 'text-[#D8CECB]'}`} />
-                          <div>
-                            <p className={`text-sm font-medium ${t.done ? 'line-through text-[#8C8396]' : 'text-[#3D354B]'}`}>{t.title}</p>
-                            <p className="text-[11px] text-[#8C8396]">{t.dueDate}</p>
-                          </div>
-                        </button>
-                        <button onClick={() => deleteTodo(t.id)} className="text-[#B8AEC2] hover:text-[#D95B74]">
-                          <Icon name="trash-2" className="w-4 h-4" />
+
+                    {/* Kad Jadual KAFA */}
+                    <div className="bg-[#FAF7F5] border border-[#EFE6E1] rounded-2xl p-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[#3D354B]">Jadual KAFA</span>
+                        <input ref={kafaInputRef} type="file" accept="image/*" onChange={e => handleScheduleUpload('kafa', e)} className="hidden" />
+                        <button type="button" onClick={() => kafaInputRef.current?.click()} className="text-[11px] font-semibold bg-[#E8F4F0] text-[#2F4A41] px-2.5 py-1 rounded-full">
+                          {scheduleImages.kafa ? 'Tukar Gambar' : '+ Upload'}
                         </button>
                       </div>
-                    ))}
-                  </section>
-                </div>
+                      {scheduleImages.kafa ? (
+                        <img src={scheduleImages.kafa} alt="Jadual KAFA" className="w-full rounded-xl border border-[#EFE6E1] object-contain max-h-64 bg-white" />
+                      ) : (
+                        <button type="button" onClick={() => kafaInputRef.current?.click()} className="w-full py-8 border-2 border-dashed border-[#D8CECB] rounded-xl text-xs text-[#8C8396] hover:bg-white transition">
+                          Tekan untuk muat naik gambar jadual KAFA
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </section>
+
+                {/* Ruangan Aktiviti Sekolah & KAFA */}
+                <section className="bg-white rounded-3xl p-5 shadow-sm border border-[#EFE6E1] space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-bold text-[#3D354B]">Aktiviti Sekolah & KAFA</h3>
+                    <button onClick={() => setShowAddActivityModal(true)} className="text-xs font-semibold bg-[#F3EEF9] text-[#5A4B6E] px-3 py-1.5 rounded-full">+ Tambah</button>
+                  </div>
+                  <div className="space-y-2">
+                    {filteredActivities.length === 0 ? (
+                      <p className="text-xs text-[#A094AB] italic">Tiada aktiviti sekolah atau KAFA direkodkan lagi.</p>
+                    ) : (
+                      filteredActivities.map(act => {
+                        const child = getChildById(act.childId);
+                        return (
+                          <div key={act.id} className="flex items-start justify-between bg-[#FAF7F5] p-3.5 rounded-2xl border border-[#EFE6E1] gap-2">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${act.type === 'KAFA' ? 'bg-[#E8F4F0] text-[#2F4A41]' : 'bg-[#F3EEF9] text-[#5A4B6E]'}`}>
+                                  {act.type}
+                                </span>
+                                {child && <span className="text-[11px] text-[#8C8396]">{child.avatar} {child.name}</span>}
+                              </div>
+                              <p className="text-sm font-semibold text-[#3D354B]">{act.title}</p>
+                              <p className="text-xs text-[#7A7185]">{act.dayOrDate} • {act.time}</p>
+                              {act.note && <p className="text-xs text-[#8C8396]">{act.note}</p>}
+                            </div>
+                            <button onClick={() => deleteActivity(act.id)} className="text-[#B8AEC2] hover:text-[#D95B74] p-1">
+                              <Icon name="trash-2" className="w-4 h-4" />
+                            </button>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </section>
               </div>
             )}
 
@@ -580,6 +635,61 @@
                   <input required value={newChild.name} onChange={e => setNewChild({...newChild, name: e.target.value})} placeholder="Nama panggilan" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
                   <input value={newChild.age} onChange={e => setNewChild({...newChild, age: e.target.value})} placeholder="Umur" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
                   <button type="submit" className="w-full bg-[#A8D8C8] text-[#2F4A41] font-semibold py-2.5 rounded-xl text-sm">Tambah</button>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* Modal Tambah Jadual Waktu */}
+          {showAddTimetableModal && (
+            <div className="fixed inset-0 z-50 bg-[#3D354B]/40 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-[#FAF7F5] w-full max-w-sm rounded-3xl p-6 shadow-xl">
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-lg font-bold text-[#3D354B]">Tambah Jadual Waktu</h2>
+                  <button onClick={() => setShowAddTimetableModal(false)}><Icon name="x" /></button>
+                </div>
+                <form onSubmit={handleSaveTimetable} className="space-y-3">
+                  <select value={newTimetable.day} onChange={e => setNewTimetable({...newTimetable, day: e.target.value})} className="w-full px-3 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm">
+                    {['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'].map(hari => (
+                      <option key={hari} value={hari}>{hari}</option>
+                    ))}
+                  </select>
+                  {children.length > 0 && (
+                    <select value={newTimetable.childId} onChange={e => setNewTimetable({...newTimetable, childId: e.target.value})} className="w-full px-3 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm">
+                      {children.map(c => <option key={c.id} value={c.id}>{c.avatar} {c.name}</option>)}
+                    </select>
+                  )}
+                  <input value={newTimetable.time} onChange={e => setNewTimetable({...newTimetable, time: e.target.value})} placeholder="Masa (cth: 08:00 - 09:00 PG)" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
+                  <input required value={newTimetable.subject} onChange={e => setNewTimetable({...newTimetable, subject: e.target.value})} placeholder="Subjek / Aktiviti" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
+                  <button type="submit" className="w-full bg-[#A8D8C8] text-[#2F4A41] font-semibold py-2.5 rounded-xl text-sm">Simpan Jadual</button>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* Modal Tambah Aktiviti Sekolah & KAFA */}
+          {showAddActivityModal && (
+            <div className="fixed inset-0 z-50 bg-[#3D354B]/40 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-[#FAF7F5] w-full max-w-sm rounded-3xl p-6 shadow-xl">
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-lg font-bold text-[#3D354B]">Tambah Aktiviti</h2>
+                  <button onClick={() => setShowAddActivityModal(false)}><Icon name="x" /></button>
+                </div>
+                <form onSubmit={handleSaveActivity} className="space-y-3">
+                  <select value={newActivity.type} onChange={e => setNewActivity({...newActivity, type: e.target.value})} className="w-full px-3 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm">
+                    <option value="Sekolah">Sekolah</option>
+                    <option value="KAFA">KAFA</option>
+                  </select>
+                  {children.length > 0 && (
+                    <select value={newActivity.childId} onChange={e => setNewActivity({...newActivity, childId: e.target.value})} className="w-full px-3 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm">
+                      {children.map(c => <option key={c.id} value={c.id}>{c.avatar} {c.name}</option>)}
+                    </select>
+                  )}
+                  <input required value={newActivity.title} onChange={e => setNewActivity({...newActivity, title: e.target.value})} placeholder="Nama aktiviti (cth: Latihan Sukan / Kelas Tambahan)" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
+                  <input value={newActivity.dayOrDate} onChange={e => setNewActivity({...newActivity, dayOrDate: e.target.value})} placeholder="Hari / Tarikh (cth: Setiap Rabu / 20 Jan)" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
+                  <input value={newActivity.time} onChange={e => setNewActivity({...newActivity, time: e.target.value})} placeholder="Masa (cth: 02:30 - 04:00 PTG)" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
+                  <textarea rows="2" value={newActivity.note} onChange={e => setNewActivity({...newActivity, note: e.target.value})} placeholder="Catatan / keperluan (cth: Pakai baju sukan)" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
+                  <button type="submit" className="w-full bg-[#A8D8C8] text-[#2F4A41] font-semibold py-2.5 rounded-xl text-sm">Simpan Aktiviti</button>
                 </form>
               </div>
             </div>
