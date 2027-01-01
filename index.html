@@ -447,6 +447,68 @@
 
             {activeTab === 'notes' && (
               <div className="space-y-4">
+                {/* Ringkasan Profil Semua Anak dalam Satu Gambaran */}
+                <section className="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-[#EFE6E1] space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-sm font-bold text-[#3D354B]">Keluarga Kita</h2>
+                      <p className="text-[11px] text-[#8C8396]">
+                        {children.length > 0 ? 'Tekan kad anak untuk tapis nota & rekod' : 'Tambah profil anak pertama untuk bermula'}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setShowAddChildModal(true)}
+                      className="text-xs font-semibold bg-[#F3EEF9] hover:bg-[#E7DDF5] text-[#5A4B6E] px-3 py-1.5 rounded-full transition"
+                    >
+                      + Tambah Anak
+                    </button>
+                  </div>
+
+                  {children.length === 0 ? (
+                    <button
+                      onClick={() => setShowAddChildModal(true)}
+                      className="w-full py-6 border-2 border-dashed border-[#D8CECB] rounded-2xl text-xs text-[#8C8396] hover:bg-[#FAF7F5] transition"
+                    >
+                      Tekan di sini untuk masukkan nama anak-anak anda
+                    </button>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      {children.map((child, idx) => {
+                        const cardThemes = [
+                          'bg-[#F6EEF9] border-[#E7DDF5] text-[#4A3B5C]',
+                          'bg-[#EAF6F2] border-[#CFECE2] text-[#2F4A41]',
+                          'bg-[#FFF3EB] border-[#F7DFCF] text-[#6E4A32]',
+                          'bg-[#FDEEF2] border-[#F7D7E0] text-[#6E3546]'
+                        ];
+                        const theme = cardThemes[idx % cardThemes.length];
+                        const isSelected = selectedChildId === child.id;
+                        const childNoteCount = notes.filter(n => n.childId === child.id).length;
+                        const childActCount = activities.filter(a => a.childId === child.id).length;
+                        return (
+                          <button
+                            key={child.id}
+                            onClick={() => setSelectedChildId(isSelected ? 'all' : child.id)}
+                            className={`text-left p-3.5 rounded-2xl border transition flex flex-col justify-between gap-2 ${theme} ${isSelected ? 'ring-2 ring-[#3D354B]/40 shadow-sm' : 'hover:shadow-sm'}`}
+                          >
+                            <div className="flex items-center justify-between w-full">
+                              <span className="text-2xl leading-none">{child.avatar}</span>
+                              <span className="text-[10px] font-bold bg-white/80 px-2 py-0.5 rounded-full">
+                                {child.age}
+                              </span>
+                            </div>
+                            <div>
+                              <p className="font-bold text-sm truncate">{child.name}</p>
+                              <p className="text-[11px] opacity-75">
+                                {childNoteCount} nota • {childActCount} aktiviti
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#A094AB]">
                     <Icon name="search" className="w-4 h-4" />
