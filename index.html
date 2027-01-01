@@ -22,6 +22,63 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
+  <!-- Firebase (Simpanan Data Awan Automatik) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+    window.__familyStore = {
+      ready: false,
+      user: null,
+      db: null,
+      appId,
+      async init() {
+        if (!firebaseConfig) return null;
+        try {
+          const app = initializeApp(firebaseConfig);
+          const auth = getAuth(app);
+          const db = getFirestore(app);
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+          this.db = db;
+          this.user = auth.currentUser;
+          this.ready = true;
+          return this.user;
+        } catch (err) {
+          console.error("Ralat sambungan awan:", err);
+          return null;
+        }
+      },
+      async loadAll() {
+        if (!this.ready || !this.user) return null;
+        try {
+          const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'family_state', 'main');
+          const snap = await getDoc(ref);
+          return snap.exists() ? snap.data() : null;
+        } catch (err) {
+          console.error("Ralat muat data:", err);
+          return null;
+        }
+      },
+      async saveAll(payload) {
+        if (!this.ready || !this.user) return;
+        try {
+          const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'family_state', 'main');
+          await setDoc(ref, { ...payload, updatedAt: Date.now() }, { merge: true });
+        } catch (err) {
+          console.error("Ralat simpan data:", err);
+        }
+      }
+    };
+  </script>
+
   <style>
     body {
       background-color: #FAF7F5;
@@ -89,6 +146,7 @@
       const [isUnlocked, setIsUnlocked] = useState(false);
       const [pinInput, setPinInput] = useState('');
       const [pinError, setPinError] = useState(false);
+      const [cloudReady, setCloudReady] = useState(false);
 
       const handlePinSubmit = (e) => {
         e.preventDefault();
@@ -125,6 +183,43 @@
       const [showAddTimetableModal, setShowAddTimetableModal] = useState(false);
       const [showAddActivityModal, setShowAddActivityModal] = useState(false);
       const [editingHealth, setEditingHealth] = useState(false);
+
+      // Muat data dari awan semasa aplikasi dibuka
+      useEffect(() => {
+        let active = true;
+        const bootCloud = async () => {
+          if (!window.__familyStore) return;
+          const user = await window.__familyStore.init();
+          if (!user || !active) return;
+          const saved = await window.__familyStore.loadAll();
+          if (saved && active) {
+            if (Array.isArray(saved.children)) setChildren(saved.children);
+            if (Array.isArray(saved.notes)) setNotes(saved.notes);
+            if (Array.isArray(saved.todos)) setTodos(saved.todos);
+            if (Array.isArray(saved.certificates)) setCertificates(saved.certificates);
+            if (Array.isArray(saved.timetable)) setTimetable(saved.timetable);
+            if (saved.scheduleImages) setScheduleImages(saved.scheduleImages);
+            if (Array.isArray(saved.activities)) setActivities(saved.activities);
+          }
+          if (active) setCloudReady(true);
+        };
+        bootCloud();
+        return () => { active = false; };
+      }, []);
+
+      // Simpan data secara automatik setiap kali ada perubahan
+      useEffect(() => {
+        if (!cloudReady || !window.__familyStore) return;
+        window.__familyStore.saveAll({
+          children,
+          notes,
+          todos,
+          certificates,
+          timetable,
+          scheduleImages,
+          activities
+        });
+      }, [cloudReady, children, notes, todos, certificates, timetable, scheduleImages, activities]);
 
       const [newNote, setNewNote] = useState({
         childId: 'c1', category: 'Pencapaian', mood: 'Gembira', title: '', note: '',
