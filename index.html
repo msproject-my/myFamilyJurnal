@@ -31,12 +31,20 @@
     const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
 
+    // TAMPAL LINK GOOGLE APPS SCRIPT WEB APP ANDA DI SINI (contoh: https://script.google.com/macros/s/.../exec)
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzHHDE7bmhoSghl0cNu5SB4N6FpWcpAqEjOmjrs7gnX1A8CNshYIdGQFnIitkgcvrQ/exec';
+
     window.__familyStore = {
       ready: false,
       user: null,
       db: null,
       appId,
+      mode: GOOGLE_SCRIPT_URL ? 'gdrive' : (firebaseConfig ? 'firebase' : 'none'),
       async init() {
+        if (this.mode === 'gdrive') {
+          this.ready = true;
+          return { uid: 'gdrive-owner' };
+        }
         if (!firebaseConfig) return null;
         try {
           const app = initializeApp(firebaseConfig);
@@ -57,6 +65,15 @@
         }
       },
       async loadAll() {
+        if (this.mode === 'gdrive' && GOOGLE_SCRIPT_URL) {
+          try {
+            const res = await fetch(GOOGLE_SCRIPT_URL);
+            return await res.json();
+          } catch (err) {
+            console.error("Ralat muat data dari Google Drive:", err);
+            return null;
+          }
+        }
         if (!this.ready || !this.user) return null;
         try {
           const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'family_state', 'main');
@@ -68,6 +85,18 @@
         }
       },
       async saveAll(payload) {
+        if (this.mode === 'gdrive' && GOOGLE_SCRIPT_URL) {
+          try {
+            await fetch(GOOGLE_SCRIPT_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ ...payload, updatedAt: Date.now() })
+            });
+          } catch (err) {
+            console.error("Ralat simpan ke Google Drive:", err);
+          }
+          return;
+        }
         if (!this.ready || !this.user) return;
         try {
           const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'family_state', 'main');
@@ -231,6 +260,7 @@
       const [newActivity, setNewActivity] = useState({ type: 'Sekolah', title: '', dayOrDate: '', time: '', note: '', childId: 'c1' });
       const [healthDraft, setHealthDraft] = useState({});
       const fileInputRef = useRef(null);
+      const childPhotoInputRef = useRef(null);
       const sekolahInputRef = useRef(null);
       const kafaInputRef = useRef(null);
 
@@ -287,26 +317,22 @@
         reader.readAsDataURL(file);
       };
 
-      const handleSaveNote = (e) => {
-        e.preventDefault();
-        if (!newNote.title.trim()) return;
-        const today = new Date();
-        const formattedDate = today.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
-        setNotes(prev => [{
-          id: 'n_' + Date.now(), childId: newNote.childId, date: formattedDate,
-          category: newNote.category, mood: newNote.mood, title: newNote.title,
-          note: newNote.note, author: 'Ibu/Ayah', hasCert: newNote.hasCert,
-          certTitle: newNote.certTitle || 'Sijil', imagePreview: newNote.imagePreview,
-          reactions: 0, liked: false
-        }, ...prev]);
-        if (newNote.hasCert && newNote.certTitle) {
-          setCertificates(prev => [{
-            id: 'cert_' + Date.now(), childId: newNote.childId,
-            title: newNote.certTitle, year: today.getFullYear().toString(), category: newNote.category
-          }, ...prev]);
-        }
-        setNewNote({ childId: children[0]?.id || 'c1', category: 'Pencapaian', mood: 'Gembira', title: '', note: '', hasCert: false, certTitle: '', imagePreview: null });
-        setShowAddNoteModal(false);
+      const handleChildPhotoUpload = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => setNewChild(prev => ({ ...prev, photo: reader.result }));
+        reader.readAsDataURL(file);
+      };
+
+      const handleUpdateChildPhoto = (childId, e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          setChildren(prev => prev.map(c => c.id === childId ? { ...c, photo: reader.result } : c));
+        };
+        reader.readAsDataURL(file);
       };
 
       const toggleLike = (id) => {
@@ -345,11 +371,12 @@
         if (!newChild.name.trim()) return;
         setChildren(prev => [...prev, {
           id: 'c_' + Date.now(), name: newChild.name, age: newChild.age || '-',
-          avatar: newChild.avatar, color: 'bg-[#F3EEF9] text-[#5A4B6E]',
+          avatar: newChild.avatar, photo: newChild.photo || null,
+          color: 'bg-[#F3EEF9] text-[#5A4B6E]',
           allergy: newChild.allergy || 'Tiada alahan', height: '-', weight: '-',
           lastMeasured: 'Baru', clothesSize: '-', shoeSize: '-', glasses: 'Tiada', bloodType: '-'
         }]);
-        setNewChild({ name: '', age: '', avatar: '👶', allergy: 'Tiada alahan' });
+        setNewChild({ name: '', age: '', avatar: '👶', photo: null, allergy: 'Tiada alahan' });
         setShowAddChildModal(false);
       };
 
@@ -436,7 +463,12 @@
                 const isActive = selectedChildId === child.id || (activeTab === 'health' && selectedChildId === 'all' && child.id === children[0].id);
                 return (
                   <button key={child.id} onClick={() => setSelectedChildId(child.id)} className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition ${isActive ? 'bg-[#D9C8F2] text-[#3D354B] shadow-sm' : 'bg-white text-[#7A7185] border border-[#EFE6E1]'}`}>
-                    <span>{child.avatar}</span> {child.name}
+                    {child.photo ? (
+                      <img src={child.photo} alt={child.name} className="w-5 h-5 rounded-full object-cover border border-white" />
+                    ) : (
+                      <span>{child.avatar}</span>
+                    )}
+                    {child.name}
                   </button>
                 );
               })}
@@ -491,10 +523,30 @@
                             className={`text-left p-3.5 rounded-2xl border transition flex flex-col justify-between gap-2 ${theme} ${isSelected ? 'ring-2 ring-[#3D354B]/40 shadow-sm' : 'hover:shadow-sm'}`}
                           >
                             <div className="flex items-center justify-between w-full">
-                              <span className="text-2xl leading-none">{child.avatar}</span>
-                              <span className="text-[10px] font-bold bg-white/80 px-2 py-0.5 rounded-full">
-                                {child.age}
-                              </span>
+                              {child.photo ? (
+                                <img src={child.photo} alt={child.name} className="w-12 h-12 rounded-2xl object-cover border-2 border-white shadow-sm" />
+                              ) : (
+                                <div className="w-12 h-12 rounded-2xl bg-white/70 flex items-center justify-center text-2xl shadow-sm">
+                                  {child.avatar}
+                                </div>
+                              )}
+                              <div className="flex flex-col items-end gap-1">
+                                <span className="text-[10px] font-bold bg-white/80 px-2 py-0.5 rounded-full">
+                                  {child.age}
+                                </span>
+                                <label
+                                  onClick={e => e.stopPropagation()}
+                                  className="text-[10px] font-semibold bg-white/90 hover:bg-white px-2 py-0.5 rounded-full cursor-pointer shadow-sm"
+                                >
+                                  {child.photo ? 'Tukar Foto' : '+ Foto'}
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={e => handleUpdateChildPhoto(child.id, e)}
+                                  />
+                                </label>
+                              </div>
                             </div>
                             <div>
                               <p className="font-bold text-sm truncate">{child.name}</p>
@@ -789,6 +841,19 @@
                   <button onClick={() => setShowAddChildModal(false)}><Icon name="x" /></button>
                 </div>
                 <form onSubmit={handleAddChild} className="space-y-3">
+                  <div className="flex items-center gap-3">
+                    {newChild.photo ? (
+                      <img src={newChild.photo} alt="Pratinjau" className="w-14 h-14 rounded-2xl object-cover border border-[#EFE6E1]" />
+                    ) : (
+                      <div className="w-14 h-14 rounded-2xl bg-white border border-[#EFE6E1] flex items-center justify-center text-2xl">
+                        {newChild.avatar}
+                      </div>
+                    )}
+                    <input ref={childPhotoInputRef} type="file" accept="image/*" onChange={handleChildPhotoUpload} className="hidden" />
+                    <button type="button" onClick={() => childPhotoInputRef.current?.click()} className="text-xs font-semibold bg-white border border-[#D8CECB] text-[#5A4B6E] px-3 py-2 rounded-xl">
+                      {newChild.photo ? 'Tukar Gambar' : '+ Upload Gambar Anak'}
+                    </button>
+                  </div>
                   <input required value={newChild.name} onChange={e => setNewChild({...newChild, name: e.target.value})} placeholder="Nama panggilan" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
                   <input value={newChild.age} onChange={e => setNewChild({...newChild, age: e.target.value})} placeholder="Umur" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
                   <button type="submit" className="w-full bg-[#A8D8C8] text-[#2F4A41] font-semibold py-2.5 rounded-xl text-sm">Tambah</button>
