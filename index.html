@@ -87,22 +87,25 @@
       async saveAll(payload) {
         if (this.mode === 'gdrive' && GOOGLE_SCRIPT_URL) {
           try {
-            await fetch(GOOGLE_SCRIPT_URL, {
+            const res = await fetch(GOOGLE_SCRIPT_URL, {
               method: 'POST',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify({ ...payload, updatedAt: Date.now() })
             });
+            return res.ok;
           } catch (err) {
             console.error("Ralat simpan ke Google Drive:", err);
+            return false;
           }
-          return;
         }
-        if (!this.ready || !this.user) return;
+        if (!this.ready || !this.user) return false;
         try {
           const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'family_state', 'main');
           await setDoc(ref, { ...payload, updatedAt: Date.now() }, { merge: true });
+          return true;
         } catch (err) {
           console.error("Ralat simpan data:", err);
+          return false;
         }
       }
     };
@@ -113,9 +116,6 @@
       background-color: #FAF7F5;
       color: #4A4453;
       -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
     }
     img {
       pointer-events: none;
@@ -130,7 +130,7 @@
     }
   </style>
 </head>
-<body oncontextmenu="return false;" oncopy="return false;" oncut="return false;" onselectstart="return false;">
+<body>
   <div id="root"></div>
 
   <script type="text/babel">
@@ -176,6 +176,7 @@
       const [pinInput, setPinInput] = useState('');
       const [pinError, setPinError] = useState(false);
       const [cloudReady, setCloudReady] = useState(false);
+      const [syncStatus, setSyncStatus] = useState('idle'); // 'idle' | 'saving' | 'saved' | 'error'
 
       const handlePinSubmit = (e) => {
         e.preventDefault();
@@ -239,6 +240,8 @@
       // Simpan data secara automatik setiap kali ada perubahan
       useEffect(() => {
         if (!cloudReady || !window.__familyStore) return;
+        let active = true;
+        setSyncStatus('saving');
         window.__familyStore.saveAll({
           children,
           notes,
@@ -247,7 +250,11 @@
           timetable,
           scheduleImages,
           activities
+        }).then((ok) => {
+          if (!active) return;
+          setSyncStatus(ok ? 'saved' : 'error');
         });
+        return () => { active = false; };
       }, [cloudReady, children, notes, todos, certificates, timetable, scheduleImages, activities]);
 
       const [newNote, setNewNote] = useState({
@@ -494,7 +501,24 @@
                 </div>
                 <div>
                   <h1 className="text-lg font-bold text-[#3D354B] leading-tight">Jurnal Keluarga</h1>
-                  <p className="text-xs text-[#8C8396]">Rekod, memori & jadual anak-anak</p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="text-xs text-[#8C8396]">Rekod, memori & jadual anak-anak</p>
+                    {syncStatus === 'saving' && (
+                      <span className="text-[10px] font-semibold bg-[#FFF3EB] text-[#B56A36] px-2 py-0.5 rounded-full">
+                        Menyimpan ke Drive...
+                      </span>
+                    )}
+                    {syncStatus === 'saved' && (
+                      <span className="text-[10px] font-semibold bg-[#E8F4F0] text-[#2F7D63] px-2 py-0.5 rounded-full">
+                        ✓ Tersimpan di Drive
+                      </span>
+                    )}
+                    {syncStatus === 'error' && (
+                      <span className="text-[10px] font-semibold bg-[#FCEAEA] text-[#A83838] px-2 py-0.5 rounded-full">
+                        ⚠ Gagal simpan ke Drive
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
               <button onClick={() => setShowAddNoteModal(true)} className="hidden sm:flex items-center gap-2 bg-[#A8D8C8] hover:bg-[#95CEBC] text-[#2F4A41] font-semibold text-sm px-4 py-2 rounded-full transition shadow-sm">
@@ -916,7 +940,24 @@
                   <input required type="text" value={newNote.title} onChange={e => setNewNote({...newNote, title: e.target.value})} placeholder="Tajuk ringkas" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
                   <textarea rows="3" value={newNote.note} onChange={e => setNewNote({...newNote, note: e.target.value})} placeholder="Catatan / cerita..." className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
                   <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
-                  <button type="button" onClick={() => fileInputRef.current?.click()} className="w-full border-2 border-dashed border-[#D8CECB] text-[#8C8396] py-2 rounded-xl text-sm">Muat Naik Gambar / Sijil</button>
+                  <button type="button" onClick={() => fileInputRef.current?.click()} className="w-full border-2 border-dashed border-[#D8CECB] text-[#8C8396] py-2.5 rounded-xl text-sm hover:bg-white transition">
+                    {newNote.imagePreview ? 'Tukar Gambar / Sijil' : 'Muat Naik Gambar / Sijil'}
+                  </button>
+                  {newNote.imagePreview && (
+                    <div className="relative bg-white p-2 rounded-2xl border border-[#EFE6E1]">
+                      <img src={newNote.imagePreview} alt="Pratonton dokumen" className="w-full max-h-40 object-contain rounded-xl" />
+                      <div className="flex items-center justify-between mt-2 px-1">
+                        <span className="text-[11px] font-semibold text-[#2F7D63]">✓ Gambar sedia disimpan</span>
+                        <button
+                          type="button"
+                          onClick={() => setNewNote(prev => ({ ...prev, imagePreview: null }))}
+                          className="text-[11px] font-semibold text-[#D95B74]"
+                        >
+                          Buang
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   <button type="submit" className="w-full bg-[#A8D8C8] text-[#2F4A41] font-semibold py-3 rounded-xl text-sm">Simpan ke Jurnal</button>
                 </form>
               </div>
