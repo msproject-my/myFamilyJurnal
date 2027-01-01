@@ -198,7 +198,7 @@
       const [certificates, setCertificates] = useState(INITIAL_CERTIFICATES);
       const [timetable, setTimetable] = useState(INITIAL_TIMETABLE);
       const [selectedTimetableDay, setSelectedTimetableDay] = useState('Isnin');
-      const [scheduleImages, setScheduleImages] = useState({ sekolah: null, kafa: null });
+      const [scheduleImages, setScheduleImages] = useState({});
       const [activities, setActivities] = useState(INITIAL_ACTIVITIES);
 
       const [currentMonthDate, setCurrentMonthDate] = useState(new Date(2027, 0, 1));
@@ -267,6 +267,15 @@
       const activeChildObj = children.find(c => c.id === selectedChildId) || children[0];
       const getChildById = (id) => children.find(c => c.id === id);
 
+      const currentChildSchedules = activeChildObj ? (scheduleImages[activeChildObj.id] || { sekolah: null, kafa: null }) : { sekolah: null, kafa: null };
+
+      // Pastikan apabila ada anak, jika tiada pilihan spesifik dibuat, sentiasa pilih anak pertama bila di tab Jadual/Rekod
+      useEffect(() => {
+        if (children.length > 0 && selectedChildId === 'all' && (activeTab === 'calendar' || activeTab === 'health')) {
+          setSelectedChildId(children[0].id);
+        }
+      }, [children, activeTab, selectedChildId]);
+
       const filteredNotes = notes.filter(b => {
         const matchChild = selectedChildId === 'all' || b.childId === selectedChildId;
         const matchSearch = b.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -275,19 +284,25 @@
       });
       const filteredTodos = todos.filter(t => selectedChildId === 'all' || t.childId === selectedChildId);
       const filteredRoutines = routines.filter(r => selectedChildId === 'all' || r.children.includes(selectedChildId));
-      const filteredCerts = certificates.filter(c => selectedChildId === 'all' || c.childId === selectedChildId);
+      const filteredCerts = certificates.filter(c => activeChildObj && c.childId === activeChildObj.id);
       const filteredTimetable = timetable.filter(
-        tt => tt.day === selectedTimetableDay && (selectedChildId === 'all' || tt.childId === selectedChildId)
+        tt => tt.day === selectedTimetableDay && activeChildObj && tt.childId === activeChildObj.id
       );
       const filteredActivities = activities.filter(
-        act => selectedChildId === 'all' || act.childId === selectedChildId
+        act => activeChildObj && act.childId === activeChildObj.id
       );
 
       const handleScheduleUpload = (type, e) => {
         const file = e.target.files?.[0];
-        if (!file) return;
+        if (!file || !activeChildObj) return;
         const reader = new FileReader();
-        reader.onload = () => setScheduleImages(prev => ({ ...prev, [type]: reader.result }));
+        reader.onload = () => setScheduleImages(prev => ({
+          ...prev,
+          [activeChildObj.id]: {
+            ...(prev[activeChildObj.id] || { sekolah: null, kafa: null }),
+            [type]: reader.result
+          }
+        }));
         reader.readAsDataURL(file);
       };
 
@@ -732,46 +747,55 @@
 
                 {/* Seksyen Muat Naik Jadual Sekolah & KAFA */}
                 <section className="bg-white rounded-3xl p-5 shadow-sm border border-[#EFE6E1] space-y-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
                     <h3 className="font-bold text-[#3D354B]">Jadual Sekolah & KAFA (Muat Naik)</h3>
+                    {activeChildObj && (
+                      <span className="text-xs font-semibold bg-[#F3EEF9] text-[#5A4B6E] px-3 py-1 rounded-full">
+                        {activeChildObj.avatar} {activeChildObj.name}
+                      </span>
+                    )}
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {/* Kad Jadual Sekolah */}
-                    <div className="bg-[#FAF7F5] border border-[#EFE6E1] rounded-2xl p-3 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-[#3D354B]">Jadual Sekolah</span>
-                        <input ref={sekolahInputRef} type="file" accept="image/*" onChange={e => handleScheduleUpload('sekolah', e)} className="hidden" />
-                        <button type="button" onClick={() => sekolahInputRef.current?.click()} className="text-[11px] font-semibold bg-[#F3EEF9] text-[#5A4B6E] px-2.5 py-1 rounded-full">
-                          {scheduleImages.sekolah ? 'Tukar Gambar' : '+ Upload'}
-                        </button>
+                  {!activeChildObj ? (
+                    <p className="text-xs text-[#A094AB] italic">Sila tambah atau pilih profil anak terlebih dahulu untuk memuat naik jadual.</p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {/* Kad Jadual Sekolah */}
+                      <div className="bg-[#FAF7F5] border border-[#EFE6E1] rounded-2xl p-3 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-[#3D354B]">Jadual Sekolah ({activeChildObj.name})</span>
+                          <input ref={sekolahInputRef} type="file" accept="image/*" onChange={e => handleScheduleUpload('sekolah', e)} className="hidden" />
+                          <button type="button" onClick={() => sekolahInputRef.current?.click()} className="text-[11px] font-semibold bg-[#F3EEF9] text-[#5A4B6E] px-2.5 py-1 rounded-full">
+                            {currentChildSchedules.sekolah ? 'Tukar Gambar' : '+ Upload'}
+                          </button>
+                        </div>
+                        {currentChildSchedules.sekolah ? (
+                          <img src={currentChildSchedules.sekolah} alt={`Jadual Sekolah ${activeChildObj.name}`} className="w-full rounded-xl border border-[#EFE6E1] object-contain max-h-64 bg-white" />
+                        ) : (
+                          <button type="button" onClick={() => sekolahInputRef.current?.click()} className="w-full py-8 border-2 border-dashed border-[#D8CECB] rounded-xl text-xs text-[#8C8396] hover:bg-white transition">
+                            Tekan untuk muat naik gambar jadual sekolah {activeChildObj.name}
+                          </button>
+                        )}
                       </div>
-                      {scheduleImages.sekolah ? (
-                        <img src={scheduleImages.sekolah} alt="Jadual Sekolah" className="w-full rounded-xl border border-[#EFE6E1] object-contain max-h-64 bg-white" />
-                      ) : (
-                        <button type="button" onClick={() => sekolahInputRef.current?.click()} className="w-full py-8 border-2 border-dashed border-[#D8CECB] rounded-xl text-xs text-[#8C8396] hover:bg-white transition">
-                          Tekan untuk muat naik gambar jadual sekolah
-                        </button>
-                      )}
-                    </div>
 
-                    {/* Kad Jadual KAFA */}
-                    <div className="bg-[#FAF7F5] border border-[#EFE6E1] rounded-2xl p-3 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-[#3D354B]">Jadual KAFA</span>
-                        <input ref={kafaInputRef} type="file" accept="image/*" onChange={e => handleScheduleUpload('kafa', e)} className="hidden" />
-                        <button type="button" onClick={() => kafaInputRef.current?.click()} className="text-[11px] font-semibold bg-[#E8F4F0] text-[#2F4A41] px-2.5 py-1 rounded-full">
-                          {scheduleImages.kafa ? 'Tukar Gambar' : '+ Upload'}
-                        </button>
+                      {/* Kad Jadual KAFA */}
+                      <div className="bg-[#FAF7F5] border border-[#EFE6E1] rounded-2xl p-3 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-[#3D354B]">Jadual KAFA ({activeChildObj.name})</span>
+                          <input ref={kafaInputRef} type="file" accept="image/*" onChange={e => handleScheduleUpload('kafa', e)} className="hidden" />
+                          <button type="button" onClick={() => kafaInputRef.current?.click()} className="text-[11px] font-semibold bg-[#E8F4F0] text-[#2F4A41] px-2.5 py-1 rounded-full">
+                            {currentChildSchedules.kafa ? 'Tukar Gambar' : '+ Upload'}
+                          </button>
+                        </div>
+                        {currentChildSchedules.kafa ? (
+                          <img src={currentChildSchedules.kafa} alt={`Jadual KAFA ${activeChildObj.name}`} className="w-full rounded-xl border border-[#EFE6E1] object-contain max-h-64 bg-white" />
+                        ) : (
+                          <button type="button" onClick={() => kafaInputRef.current?.click()} className="w-full py-8 border-2 border-dashed border-[#D8CECB] rounded-xl text-xs text-[#8C8396] hover:bg-white transition">
+                            Tekan untuk muat naik gambar jadual KAFA {activeChildObj.name}
+                          </button>
+                        )}
                       </div>
-                      {scheduleImages.kafa ? (
-                        <img src={scheduleImages.kafa} alt="Jadual KAFA" className="w-full rounded-xl border border-[#EFE6E1] object-contain max-h-64 bg-white" />
-                      ) : (
-                        <button type="button" onClick={() => kafaInputRef.current?.click()} className="w-full py-8 border-2 border-dashed border-[#D8CECB] rounded-xl text-xs text-[#8C8396] hover:bg-white transition">
-                          Tekan untuk muat naik gambar jadual KAFA
-                        </button>
-                      )}
                     </div>
-                  </div>
+                  )}
                 </section>
 
                 {/* Ruangan Aktiviti Sekolah & KAFA */}
