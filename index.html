@@ -117,10 +117,6 @@
       color: #4A4453;
       -webkit-tap-highlight-color: transparent;
     }
-    img {
-      pointer-events: none;
-      -webkit-user-drag: none;
-    }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -213,6 +209,7 @@
       const [showAddTimetableModal, setShowAddTimetableModal] = useState(false);
       const [showAddActivityModal, setShowAddActivityModal] = useState(false);
       const [editingHealth, setEditingHealth] = useState(false);
+      const [previewImage, setPreviewImage] = useState(null); // { src, title }
 
       // Muat data dari awan semasa aplikasi dibuka
       useEffect(() => {
@@ -709,7 +706,18 @@
                         </div>
                       </div>
                       <p className="text-sm text-[#5C5466] leading-relaxed">{note.note}</p>
-                      {note.imagePreview && <img src={note.imagePreview} alt={note.title} className="w-full max-h-72 object-cover rounded-2xl border border-[#EFE6E1]" />}
+                      {note.imagePreview && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewImage({ src: note.imagePreview, title: note.title })}
+                          className="w-full text-left group relative block rounded-2xl overflow-hidden border border-[#EFE6E1]"
+                        >
+                          <img src={note.imagePreview} alt={note.title} className="w-full max-h-72 object-cover" />
+                          <span className="absolute bottom-2 right-2 bg-[#3D354B]/75 text-white text-[11px] font-semibold px-3 py-1 rounded-full backdrop-blur-sm">
+                            Tekan untuk baca penuh
+                          </span>
+                        </button>
+                      )}
                       {note.hasCert && !note.imagePreview && (
                         <div className="bg-[#FFF9F2] border-2 border-[#F3D9B8] rounded-2xl p-5 text-center space-y-1">
                           <Icon name="award" className="w-8 h-8 text-[#E0A96D] mx-auto" />
@@ -793,7 +801,16 @@
                           </button>
                         </div>
                         {currentChildSchedules.sekolah ? (
-                          <img src={currentChildSchedules.sekolah} alt={`Jadual Sekolah ${activeChildObj.name}`} className="w-full rounded-xl border border-[#EFE6E1] object-contain max-h-64 bg-white" />
+                          <button
+                            type="button"
+                            onClick={() => setPreviewImage({ src: currentChildSchedules.sekolah, title: `Jadual Sekolah (${activeChildObj.name})` })}
+                            className="w-full block relative rounded-xl overflow-hidden border border-[#EFE6E1] bg-white"
+                          >
+                            <img src={currentChildSchedules.sekolah} alt={`Jadual Sekolah ${activeChildObj.name}`} className="w-full object-contain max-h-64" />
+                            <span className="absolute bottom-2 right-2 bg-[#3D354B]/75 text-white text-[10px] font-semibold px-2.5 py-1 rounded-full">
+                              Besarkan
+                            </span>
+                          </button>
                         ) : (
                           <button type="button" onClick={() => sekolahInputRef.current?.click()} className="w-full py-8 border-2 border-dashed border-[#D8CECB] rounded-xl text-xs text-[#8C8396] hover:bg-white transition">
                             Tekan untuk muat naik gambar jadual sekolah {activeChildObj.name}
@@ -811,7 +828,16 @@
                           </button>
                         </div>
                         {currentChildSchedules.kafa ? (
-                          <img src={currentChildSchedules.kafa} alt={`Jadual KAFA ${activeChildObj.name}`} className="w-full rounded-xl border border-[#EFE6E1] object-contain max-h-64 bg-white" />
+                          <button
+                            type="button"
+                            onClick={() => setPreviewImage({ src: currentChildSchedules.kafa, title: `Jadual KAFA (${activeChildObj.name})` })}
+                            className="w-full block relative rounded-xl overflow-hidden border border-[#EFE6E1] bg-white"
+                          >
+                            <img src={currentChildSchedules.kafa} alt={`Jadual KAFA ${activeChildObj.name}`} className="w-full object-contain max-h-64" />
+                            <span className="absolute bottom-2 right-2 bg-[#3D354B]/75 text-white text-[10px] font-semibold px-2.5 py-1 rounded-full">
+                              Besarkan
+                            </span>
+                          </button>
                         ) : (
                           <button type="button" onClick={() => kafaInputRef.current?.click()} className="w-full py-8 border-2 border-dashed border-[#D8CECB] rounded-xl text-xs text-[#8C8396] hover:bg-white transition">
                             Tekan untuk muat naik gambar jadual KAFA {activeChildObj.name}
@@ -1062,6 +1088,41 @@
                   <textarea rows="2" value={newActivity.note} onChange={e => setNewActivity({...newActivity, note: e.target.value})} placeholder="Catatan / keperluan (cth: Pakai baju sukan)" className="w-full px-3.5 py-2.5 rounded-xl border border-[#EFE6E1] bg-white text-sm" />
                   <button type="submit" className="w-full bg-[#A8D8C8] text-[#2F4A41] font-semibold py-2.5 rounded-xl text-sm">Simpan Aktiviti</button>
                 </form>
+              </div>
+            </div>
+          )}
+
+          {/* Modal Paparan Penuh Lampiran / Surat */}
+          {previewImage && (
+            <div
+              className="fixed inset-0 z-[60] bg-[#1F1A26]/90 backdrop-blur-sm flex flex-col p-4"
+              onClick={() => setPreviewImage(null)}
+            >
+              <div className="flex items-center justify-between text-white mb-3 max-w-4xl w-full mx-auto" onClick={e => e.stopPropagation()}>
+                <p className="text-sm font-bold truncate pr-3">{previewImage.title}</p>
+                <div className="flex items-center gap-2 shrink-0">
+                  <a
+                    href={previewImage.src}
+                    download={`${(previewImage.title || 'lampiran').replace(/[^a-zA-Z0-9_-]/g, '_')}.jpg`}
+                    className="text-xs font-semibold bg-[#A8D8C8] text-[#2F4A41] px-3 py-1.5 rounded-full"
+                  >
+                    Muat Turun
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewImage(null)}
+                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center"
+                  >
+                    <Icon name="x" className="w-4 h-4 text-white" />
+                  </button>
+                </div>
+              </div>
+              <div className="flex-1 flex items-center justify-center overflow-auto" onClick={e => e.stopPropagation()}>
+                <img
+                  src={previewImage.src}
+                  alt={previewImage.title}
+                  className="max-w-full max-h-full object-contain rounded-xl shadow-2xl"
+                />
               </div>
             </div>
           )}
