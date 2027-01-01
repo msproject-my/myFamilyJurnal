@@ -335,6 +335,42 @@
         reader.readAsDataURL(file);
       };
 
+      const handleSaveNote = (e) => {
+        e.preventDefault();
+        if (!newNote.title.trim()) return;
+        const today = new Date().toLocaleDateString('ms-MY', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric'
+        });
+        setNotes(prev => [{
+          id: 'n_' + Date.now(),
+          childId: newNote.childId || activeChildObj?.id || children[0]?.id || 'c1',
+          date: today,
+          category: newNote.category,
+          mood: newNote.mood,
+          title: newNote.title,
+          note: newNote.note,
+          author: 'Ibu/Ayah',
+          hasCert: newNote.hasCert,
+          certTitle: newNote.certTitle || 'Sijil / Dokumen',
+          imagePreview: newNote.imagePreview,
+          reactions: 0,
+          liked: false
+        }, ...prev]);
+        setNewNote({
+          childId: activeChildObj?.id || children[0]?.id || 'c1',
+          category: 'Pencapaian',
+          mood: 'Gembira',
+          title: '',
+          note: '',
+          hasCert: false,
+          certTitle: '',
+          imagePreview: null
+        });
+        setShowAddNoteModal(false);
+      };
+
       const toggleLike = (id) => {
         setNotes(prev => prev.map(b => b.id === id ? { ...b, liked: !b.liked, reactions: b.liked ? b.reactions - 1 : b.reactions + 1 } : b));
       };
@@ -519,7 +555,16 @@
                         return (
                           <button
                             key={child.id}
-                            onClick={() => setSelectedChildId(isSelected ? 'all' : child.id)}
+                            onClick={() => {
+                              const nextId = isSelected ? 'all' : child.id;
+                              setSelectedChildId(nextId);
+                              if (!isSelected) {
+                                setNewNote(prev => ({ ...prev, childId: child.id }));
+                                setNewTodo(prev => ({ ...prev, childId: child.id }));
+                                setNewTimetable(prev => ({ ...prev, childId: child.id }));
+                                setNewActivity(prev => ({ ...prev, childId: child.id }));
+                              }
+                            }}
                             className={`text-left p-3.5 rounded-2xl border transition flex flex-col justify-between gap-2 ${theme} ${isSelected ? 'ring-2 ring-[#3D354B]/40 shadow-sm' : 'hover:shadow-sm'}`}
                           >
                             <div className="flex items-center justify-between w-full">
@@ -557,6 +602,45 @@
                           </button>
                         );
                       })}
+                    </div>
+                  )}
+
+                  {/* Tindakan Pantas apabila satu nama anak dipilih */}
+                  {selectedChildId !== 'all' && activeChildObj && (
+                    <div className="mt-2 pt-3 border-t border-[#F4ECE7] flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold text-[#5A4B6E] mr-1">
+                        {activeChildObj.avatar} {activeChildObj.name}:
+                      </span>
+                      <button
+                        onClick={() => {
+                          setNewNote(prev => ({ ...prev, childId: activeChildObj.id }));
+                          setShowAddNoteModal(true);
+                        }}
+                        className="text-xs font-semibold bg-[#A8D8C8] hover:bg-[#95CEBC] text-[#2F4A41] px-3 py-1.5 rounded-full transition"
+                      >
+                        + Nota
+                      </button>
+                      <button
+                        onClick={() => {
+                          setNewActivity(prev => ({ ...prev, childId: activeChildObj.id }));
+                          setShowAddActivityModal(true);
+                        }}
+                        className="text-xs font-semibold bg-[#F3EEF9] hover:bg-[#E7DDF5] text-[#5A4B6E] px-3 py-1.5 rounded-full transition"
+                      >
+                        + Aktiviti
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('calendar')}
+                        className="text-xs font-semibold bg-[#FFF3EB] hover:bg-[#F7DFCF] text-[#6E4A32] px-3 py-1.5 rounded-full transition"
+                      >
+                        Jadual
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('health')}
+                        className="text-xs font-semibold bg-[#FDEEF2] hover:bg-[#F7D7E0] text-[#6E3546] px-3 py-1.5 rounded-full transition"
+                      >
+                        Rekod Kesihatan
+                      </button>
                     </div>
                   )}
                 </section>
